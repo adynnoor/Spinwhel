@@ -466,6 +466,16 @@
         });
 
         document.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab') {
+                event.preventDefault();
+                if (typeof bootstrap !== 'undefined') {
+                    bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
+                } else {
+                    collapseElement.classList.toggle('show');
+                }
+                return;
+            }
+
             if (
                 event.target.matches('input, textarea, select') ||
                 event.target.isContentEditable ||
