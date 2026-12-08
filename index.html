@@ -466,7 +466,7 @@
         });
 
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Tab') {
+            if (event.key === '=' || event.key === '+') {
                 event.preventDefault();
                 if (typeof bootstrap !== 'undefined') {
                     bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
