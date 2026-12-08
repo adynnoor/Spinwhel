@@ -577,8 +577,8 @@
                     <p id="resultText"></p>
                 </div>
                 <div class="modal-footer justify-content-center">
-                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama (x)</button>
-                    <button id="continueBtn" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Lanjutkan Spin (c)</button>
+                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama ([)</button>
+                    <button id="continueBtn" type="button" class="btn btn-secondary" data-bs-dismiss="modal">Lanjutkan Spin (])</button>
                 </div>
             </div>
         </div>
@@ -830,16 +830,16 @@
 
         // Hotkey: Press 'Z' to spin the wheel
         document.addEventListener('keydown', (event) => {
-            if (event.key.toLowerCase() === '') {
+            if (event.key.toLowerCase() === '\') {
                 event.preventDefault(); // prevent default behavior
                 // trigger spin button click
                 spinBtn.click();
             }
         });
 
-        // Hotkey: Press 'X' to remove name from list
+        // Hotkey: Press '[' to remove name from list
         document.addEventListener('keydown', (event) => {
-            if (event.key.toLowerCase() === '') {
+            if (event.key.toLowerCase() === '[') {
                 event.preventDefault();
                 removeBtn.click();
             }
@@ -865,7 +865,7 @@
                     }
                 });
         document.addEventListener('keydown', (event) => {
-            if (event.key.toLowerCase() === '') {
+            if (event.key.toLowerCase() === ']') {
                 event.preventDefault();
                 continueBtn.click();
             }
