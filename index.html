@@ -251,13 +251,26 @@
         </div>
     </div>
 
-    <div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultModalLabel" aria-hidden="true">
+    <div class="modal fade" id="nameModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="nameModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="nameForm" class="modal-content" autocomplete="off">
+                <div class="modal-header"><h5 class="modal-title" id="nameModalLabel">Name Spinwheel</h5></div>
+                <div class="modal-body">
+                    <label for="wheelNameInput" class="form-label">Nama spinwheel (menjadi judul jendela):</label>
+                    <input type="text" id="wheelNameInput" class="form-control" maxlength="80" placeholder="Contoh: Spin Pelanggan" required>
+                </div>
+                <div class="modal-footer"><button id="nameOkBtn" type="submit" class="btn btn-primary" disabled>OK</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resultModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="resultModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-body text-center"><p id="resultText"></p></div>
                 <div class="modal-footer justify-content-center">
-                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama ([)</button>
-                    <button id="continueBtn" type="button" class="btn btn-secondary">Lanjutkan Spin (])</button>
+                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama (F1)</button>
+                    <button id="continueBtn" type="button" class="btn btn-secondary">Lanjutkan Spin (F2)</button>
                 </div>
             </div>
         </div>
@@ -465,33 +478,81 @@
             }
         });
 
-        document.addEventListener('keydown', (event) => {
-            if (
-                event.target.matches('input, textarea, select') ||
-                event.target.isContentEditable ||
-                event.ctrlKey || event.metaKey || event.altKey
-            ) return;
+        // ===== Form "Name Spinwheel": nama menjadi judul jendela =====
+        const nameModalElement = document.getElementById('nameModal');
+        const nameForm = document.getElementById('nameForm');
+        const wheelNameInput = document.getElementById('wheelNameInput');
+        const nameOkBtn = document.getElementById('nameOkBtn');
+        let nameModal = null;
 
-            if ((event.code === 'Slash' && !event.shiftKey) || event.key === '/') {
+        function isNameFormOpen() { return nameModalElement.classList.contains('show'); }
+        function isResultOpen() { return modalElement.classList.contains('show'); }
+        // 'collapsing' = List Nama sedang beranimasi buka/tutup; dianggap masih terbuka.
+        function isListOpen() { return collapseElement.classList.contains('show') || collapseElement.classList.contains('collapsing'); }
+
+        function toggleList() {
+            if (typeof bootstrap !== 'undefined') bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
+            else collapseElement.classList.toggle('show');
+        }
+
+        wheelNameInput.addEventListener('input', () => {
+            nameOkBtn.disabled = wheelNameInput.value.trim() === '';
+        });
+        nameForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const wheelName = wheelNameInput.value.trim();
+            if (!wheelName) return;
+            document.title = wheelName;
+            if (nameModal) nameModal.hide();
+        });
+        nameModalElement.addEventListener('shown.bs.modal', () => wheelNameInput.focus());
+
+        // Bootstrap dimuat di akhir halaman, jadi form ditampilkan setelah halaman siap.
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof bootstrap === 'undefined') return;
+            nameModal = new bootstrap.Modal(nameModalElement);
+            nameModal.show();
+        });
+
+        // ===== Hotkey =====
+        // F1 Hapus Nama, F2 Lanjutkan Spin, F3 Spin, F4 buka/tutup List Nama.
+        // - Saat form nama terbuka: semua hotkey nonaktif.
+        // - Saat hasil pemenang tampil: hanya F1 dan F2 yang aktif.
+        // - Saat List Nama terbuka: hanya F4 yang aktif.
+        // Tombol lama ([ ] \ /) tetap ada dengan aturan yang sama.
+        function runHotkey(action) {
+            if (isNameFormOpen()) return false;
+            if (isResultOpen()) {
+                if (action === 'remove') { removeBtn.click(); return true; }
+                if (action === 'continue') { continueBtn.click(); return true; }
+                return false;
+            }
+            if (isListOpen()) {
+                if (action === 'list') { toggleList(); return true; }
+                return false;
+            }
+            if (action === 'spin') { spinBtn.click(); return true; }
+            if (action === 'list') { toggleList(); return true; }
+            return false;
+        }
+
+        const functionKeys = { F1: 'remove', F2: 'continue', F3: 'spin', F4: 'list' };
+        const legacyKeys = { '[': 'remove', ']': 'continue', '\\': 'spin', '/': 'list' };
+
+        document.addEventListener('keydown', (event) => {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+            const fAction = functionKeys[event.key];
+            if (fAction) {
+                // Tombol F selalu ditahan agar tidak memicu fungsi bawaan browser.
                 event.preventDefault();
-                if (typeof bootstrap !== 'undefined') {
-                    bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
-                } else {
-                    collapseElement.classList.toggle('show');
-                }
+                runHotkey(fAction);
                 return;
             }
 
-            if (event.key === '\\') {
-                event.preventDefault();
-                spinBtn.click();
-            } else if (event.key === '[' && modalElement.classList.contains('show')) {
-                event.preventDefault();
-                removeBtn.click();
-            } else if (event.key === ']' && modalElement.classList.contains('show')) {
-                event.preventDefault();
-                continueBtn.click();
-            }
+            if (event.target.matches('input, textarea, select') || event.target.isContentEditable) return;
+            const legacyAction = legacyKeys[event.key];
+            if (legacyAction && runHotkey(legacyAction)) event.preventDefault();
         });
     </script>
 

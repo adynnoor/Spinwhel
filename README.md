@@ -18,12 +18,27 @@ Untuk membuat rilis resmi, buat tag versi, misalnya `v1.0.0`, dan push ke GitHub
 
 > Karena aplikasi belum ditandatangani (code signing), Windows SmartScreen mungkin menampilkan peringatan "Windows protected your PC". Klik **More info** lalu **Run anyway**.
 
+### Nama spinwheel
+
+Saat aplikasi dibuka (dan setiap membuka jendela baru), muncul form **Name Spinwheel**. Nama yang diisi, misalnya "Spin Pelanggan", menjadi judul jendela.
+
 ### Pintasan di aplikasi
 
-- `Ctrl+N`: buka jendela roda baru. Judul jendela diberi nomor: Spin Wheel Name Picker (1), (2), (3), dan seterusnya. Setiap jendela punya daftar nama, setting, dan spin sendiri, jadi bisa dipakai untuk dua undian sekaligus (misalnya satu jendela di tiap monitor). Mengklik ikon Spinwhel lagi saat aplikasi sudah terbuka juga membuka jendela baru.
-- `F11`: layar penuh (keluar dengan `F11` atau `Esc`)
-- `[` : hapus nama pemenang, `]` : lanjutkan spin (sama seperti versi web)
-- `Alt`: menampilkan menu (jendela baru, muat ulang, zoom, keluar)
+| Tombol | Fungsi |
+|---|---|
+| `F1` | Hapus Nama (saat nama pemenang tampil) |
+| `F2` | Lanjutkan Spin (saat nama pemenang tampil) |
+| `F3` | Spin |
+| `F4` | Buka / tutup List Nama |
+| `Ctrl+N` | Buka jendela roda baru. Setiap jendela punya daftar nama, setting, dan spin sendiri. Mengklik ikon Spinwhel lagi saat aplikasi sudah terbuka juga membuka jendela baru. |
+| `F11` | Layar penuh (keluar dengan `F11` atau `Esc`) |
+| `Alt` | Menampilkan menu (jendela baru, muat ulang, zoom, keluar) |
+
+Aturan hotkey:
+- Saat nama pemenang tampil, hanya `F1` dan `F2` yang aktif. `F3` dan `F4` aktif lagi setelah memilih salah satunya.
+- Saat List Nama terbuka, hanya `F4` yang aktif. `F1`, `F2`, dan `F3` aktif lagi setelah List Nama ditutup (tombol X atau `F4`).
+- Saat form Name Spinwheel tampil, semua hotkey nonaktif.
+- Tombol lama `[` `]` `\` `/` tetap berfungsi dengan aturan yang sama.
 
 ### Menjalankan dari kode sumber
 

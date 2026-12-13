@@ -11,30 +11,20 @@ if (!app.requestSingleInstanceLock()) {
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const CASCADE_OFFSET = 40;
+// Judul awal jendela. Setelah user mengisi form "Name Spinwheel",
+// judul jendela berubah mengikuti nama tersebut (dari <title> halaman).
 const WINDOW_TITLE = 'Spin Wheel Name Picker';
-
-// Nomor jendela yang sedang dipakai. Jendela baru memakai nomor terkecil
-// yang kosong, jadi nomor dari jendela yang ditutup dipakai lagi.
-const usedNumbers = new Set();
-function nextWindowNumber() {
-  let n = 1;
-  while (usedNumbers.has(n)) n++;
-  return n;
-}
 
 // Membuka jendela roda baru. Setiap jendela berdiri sendiri: daftar nama,
 // setting, dan spin-nya tidak saling memengaruhi.
 function createWindow() {
   const isFirst = BrowserWindow.getAllWindows().length === 0;
-  const number = nextWindowNumber();
-  usedNumbers.add(number);
-  const title = `${WINDOW_TITLE} (${number})`;
   const options = {
     width: 1280,
     height: 800,
     minWidth: 800,
     minHeight: 600,
-    title,
+    title: WINDOW_TITLE,
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     backgroundColor: '#f0f0f0',
     show: false,
@@ -56,9 +46,6 @@ function createWindow() {
   }
 
   const win = new BrowserWindow(options);
-  // Judul jendela tetap bernomor, tidak diganti oleh <title> halaman.
-  win.on('page-title-updated', (event) => event.preventDefault());
-  win.on('closed', () => usedNumbers.delete(number));
   win.loadFile(path.join(__dirname, '..', 'index.html'));
 
   win.once('ready-to-show', () => {
