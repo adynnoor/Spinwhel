@@ -20,9 +20,10 @@ Untuk membuat rilis resmi, buat tag versi, misalnya `v1.0.0`, dan push ke GitHub
 
 ### Pintasan di aplikasi
 
+- `Ctrl+N`: buka jendela roda baru. Setiap jendela punya daftar nama, setting, dan spin sendiri, jadi bisa dipakai untuk dua undian sekaligus (misalnya satu jendela di tiap monitor). Mengklik ikon Spinwhel lagi saat aplikasi sudah terbuka juga membuka jendela baru.
 - `F11`: layar penuh (keluar dengan `F11` atau `Esc`)
 - `[` : hapus nama pemenang, `]` : lanjutkan spin (sama seperti versi web)
-- `Alt`: menampilkan menu (muat ulang, zoom, keluar)
+- `Alt`: menampilkan menu (jendela baru, muat ulang, zoom, keluar)
 
 ### Menjalankan dari kode sumber
 
