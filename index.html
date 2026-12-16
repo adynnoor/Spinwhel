@@ -567,6 +567,17 @@
         }
         shuffleBtn.addEventListener('click', shuffleNames);
 
+        // Saat List Nama terbuka, kursor langsung siap mengetik di kolom nama
+        // (diletakkan di akhir teks). Saat ditutup, fokus dilepas.
+        collapseElement.addEventListener('shown.bs.collapse', () => {
+            namesTextarea.focus();
+            const end = namesTextarea.value.length;
+            namesTextarea.setSelectionRange(end, end);
+        });
+        collapseElement.addEventListener('hidden.bs.collapse', () => {
+            if (document.activeElement === namesTextarea) namesTextarea.blur();
+        });
+
         // ===== Hotkey =====
         // F1 Hapus Nama, F2 Lanjutkan Spin, F3 Spin, F4 buka/tutup List Nama, F5 Acak Nama.
         // - Saat form nama terbuka: semua hotkey nonaktif.

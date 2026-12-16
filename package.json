@@ -1,7 +1,7 @@
 {
   "name": "spinwhel",
   "productName": "Spinwhel",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Aplikasi roda undian (spin wheel) untuk Windows",
   "main": "electron/main.js",
   "author": "adynnoor",
