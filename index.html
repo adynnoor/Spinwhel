@@ -247,7 +247,8 @@
                 <textarea id="names" class="form-control" placeholder="Masukkan nama-nama, pisahkan dengan baris baru atau koma"></textarea>
             </div>
             <style>#navbarToggleExternalContent textarea#names { font-size: 100% !important; }</style>
-            <div data-bs-theme="dark"><button type="button" class="btn-close" aria-label="Close"></button></div>
+            <button id="shuffleBtn" type="button" class="btn btn-warning mt-3"><i class="bi bi-shuffle me-1"></i>Acak Nama (F5)</button>
+            <div data-bs-theme="dark" class="mt-3"><button type="button" class="btn-close" aria-label="Close"></button></div>
         </div>
     </div>
 
@@ -374,22 +375,46 @@
             });
         }
 
+        // Durasi putaran roda (milidetik).
+        const SPIN_DURATION_MS = 5000;
+        // Jarak sudut antar bunyi "tik" (derajat).
+        const TICK_STEP_DEG = 30;
+        // Beberapa pemutar dipakai bergantian supaya tik yang rapat tidak saling memotong.
+        const tickPlayers = Array.from({ length: 6 }, () => {
+            const a = new Audio('tick.wav');
+            a.preload = 'auto';
+            return a;
+        });
+        let tickPlayerIndex = 0;
+        function playTick() {
+            const a = tickPlayers[tickPlayerIndex];
+            tickPlayerIndex = (tickPlayerIndex + 1) % tickPlayers.length;
+            a.currentTime = 0;
+            a.play().catch(() => {});
+        }
+
         function spinWheel() {
             if (isSpinning || names.length === 0) return;
             isSpinning = true;
 
-            const audio = new Audio('contoh.mp3');
-            audio.play().catch(() => {});
-
-            const spinDuration = 3000;
+            const spinDuration = SPIN_DURATION_MS;
             const spinAngle = Math.random() * 360 + 720;
             const startTime = Date.now();
+            let lastTick = 0;
 
             function animate() {
                 const elapsed = Date.now() - startTime;
-                const progress = elapsed / spinDuration;
+                const progress = Math.min(elapsed / spinDuration, 1);
                 const easeOut = 1 - Math.pow(1 - progress, 3);
                 const currentAngle = spinAngle * easeOut;
+
+                // Bunyi "tik" setiap roda melewati TICK_STEP_DEG derajat, jadi
+                // temponya ikut cepat di awal dan melambat sampai roda berhenti.
+                const tickIndex = Math.floor(currentAngle / TICK_STEP_DEG);
+                if (tickIndex > lastTick) {
+                    lastTick = tickIndex;
+                    playTick();
+                }
 
                 ctx.save();
                 ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -402,7 +427,6 @@
                     requestAnimationFrame(animate);
                 } else {
                     isSpinning = false;
-                    audio.pause();
                     const finalAngle = (spinAngle % 360) * (Math.PI / 180);
                     const segmentAngle = (2 * Math.PI) / names.length;
                     const selectedIndex = Math.floor((2 * Math.PI - finalAngle) / segmentAngle) % names.length;
@@ -431,8 +455,21 @@
             else modalElement.style.display = 'flex';
         }
 
+        // Bootstrap mengabaikan hide() selama animasi muncul masih berjalan,
+        // jadi kalau F1/F2 ditekan terlalu cepat, tutup setelah animasi selesai.
+        let resultFullyShown = false;
+        let hideWhenShown = false;
+        modalElement.addEventListener('shown.bs.modal', () => {
+            resultFullyShown = true;
+            if (hideWhenShown) { hideWhenShown = false; bootstrapModal.hide(); }
+        });
+        modalElement.addEventListener('hidden.bs.modal', () => { resultFullyShown = false; });
+
         function hideModal() {
-            if (bootstrapModal) bootstrapModal.hide();
+            if (bootstrapModal) {
+                if (resultFullyShown) bootstrapModal.hide();
+                else if (isResultOpen()) hideWhenShown = true;
+            }
             else modalElement.style.display = 'none';
         }
 
@@ -514,11 +551,28 @@
             nameModal.show();
         });
 
+        // ===== Acak Nama =====
+        // Mengacak urutan nama di List Nama dan di papan roda (Fisher-Yates).
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        function shuffleNames() {
+            if (isSpinning) return;
+            const list = namesTextarea.value.split(/[\n,]+/).map(name => name.trim()).filter(name => name);
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            names = list;
+            namesTextarea.value = names.join('\n');
+            drawWheel();
+        }
+        shuffleBtn.addEventListener('click', shuffleNames);
+
         // ===== Hotkey =====
-        // F1 Hapus Nama, F2 Lanjutkan Spin, F3 Spin, F4 buka/tutup List Nama.
+        // F1 Hapus Nama, F2 Lanjutkan Spin, F3 Spin, F4 buka/tutup List Nama, F5 Acak Nama.
         // - Saat form nama terbuka: semua hotkey nonaktif.
         // - Saat hasil pemenang tampil: hanya F1 dan F2 yang aktif.
-        // - Saat List Nama terbuka: hanya F4 yang aktif.
+        // - Saat List Nama terbuka: hanya F4 dan F5 yang aktif.
+        // - F4 dan F5 tidak aktif saat roda berputar; F5 juga tidak aktif saat hasil pemenang tampil.
         // Tombol lama ([ ] \ /) tetap ada dengan aturan yang sama.
         function runHotkey(action) {
             if (isNameFormOpen()) return false;
@@ -526,6 +580,12 @@
                 if (action === 'remove') { removeBtn.click(); return true; }
                 if (action === 'continue') { continueBtn.click(); return true; }
                 return false;
+            }
+            // Selama roda berputar, List Nama dan Acak Nama tidak bisa dipakai.
+            if (isSpinning && (action === 'list' || action === 'shuffle')) return false;
+            if (action === 'shuffle') {
+                shuffleNames();
+                return true;
             }
             if (isListOpen()) {
                 if (action === 'list') { toggleList(); return true; }
@@ -536,7 +596,7 @@
             return false;
         }
 
-        const functionKeys = { F1: 'remove', F2: 'continue', F3: 'spin', F4: 'list' };
+        const functionKeys = { F1: 'remove', F2: 'continue', F3: 'spin', F4: 'list', F5: 'shuffle' };
         const legacyKeys = { '[': 'remove', ']': 'continue', '\\': 'spin', '/': 'list' };
 
         document.addEventListener('keydown', (event) => {

@@ -30,13 +30,15 @@ Saat aplikasi dibuka (dan setiap membuka jendela baru), muncul form **Name Spinw
 | `F2` | Lanjutkan Spin (saat nama pemenang tampil) |
 | `F3` | Spin |
 | `F4` | Buka / tutup List Nama |
+| `F5` | Acak Nama: mengacak urutan nama di List Nama dan di roda (juga ada tombol **Acak Nama** di List Nama) |
 | `Ctrl+N` | Buka jendela roda baru. Setiap jendela punya daftar nama, setting, dan spin sendiri. Mengklik ikon Spinwhel lagi saat aplikasi sudah terbuka juga membuka jendela baru. |
 | `F11` | Layar penuh (keluar dengan `F11` atau `Esc`) |
 | `Alt` | Menampilkan menu (jendela baru, muat ulang, zoom, keluar) |
 
 Aturan hotkey:
 - Saat nama pemenang tampil, hanya `F1` dan `F2` yang aktif. `F3` dan `F4` aktif lagi setelah memilih salah satunya.
-- Saat List Nama terbuka, hanya `F4` yang aktif. `F1`, `F2`, dan `F3` aktif lagi setelah List Nama ditutup (tombol X atau `F4`).
+- Saat List Nama terbuka, hanya `F4` dan `F5` yang aktif. `F1`, `F2`, dan `F3` aktif lagi setelah List Nama ditutup (tombol X atau `F4`).
+- Saat roda berputar, `F4` dan `F5` tidak aktif. Saat nama pemenang tampil, `F5` juga tidak aktif.
 - Saat form Name Spinwheel tampil, semua hotkey nonaktif.
 - Tombol lama `[` `]` `\` `/` tetap berfungsi dengan aturan yang sama.
 
@@ -52,4 +54,6 @@ npm run dist     # membuat file .exe di folder dist/ (jalankan di Windows)
 
 ### Mengganti gambar atau suara
 
-Ganti file `15.jpg` (background), `kepalaconi.jpg` (gambar tengah), `contoh.mp3` / `contoh2.mp3` (suara), lalu build ulang. Ikon aplikasi ada di `build/icon.png` (minimal 256x256 piksel).
+Ganti file `15.jpg` (background), `kepalaconi.jpg` (gambar tengah), `tick.wav` (bunyi tik saat roda berputar), `contoh2.mp3` (suara pemenang), lalu build ulang.
+
+Roda berputar selama 5 detik (`SPIN_DURATION_MS` di `index.html`). Bunyi tik diputar setiap roda bergerak 30 derajat (`TICK_STEP_DEG`), jadi temponya cepat di awal lalu melambat mengikuti roda. Ikon aplikasi ada di `build/icon.png` (minimal 256x256 piksel).
