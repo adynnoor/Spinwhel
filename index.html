@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spin Wheel Name Picker</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css">
     <style>
         :root {
             --base-width: 100vw;
@@ -232,7 +232,7 @@
             <div class="right-panel col-12 col-md-6 d-flex">
                 <div id="wheel" class="position-relative d-flex justify-content-center align-items-center">
                     <canvas id="wheelCanvas"></canvas>
-                    <img id="centerImage" src="https://via.placeholder.com/50.jpg" alt="Center Image">
+                    <img id="centerImage" src="kepalaconi.jpg" alt="Center Image">
                     <div id="pointer"></div>
                     <button id="spinBtn" class="btn btn-primary">Spin</button>
                 </div>
@@ -247,17 +247,31 @@
                 <textarea id="names" class="form-control" placeholder="Masukkan nama-nama, pisahkan dengan baris baru atau koma"></textarea>
             </div>
             <style>#navbarToggleExternalContent textarea#names { font-size: 100% !important; }</style>
-            <div data-bs-theme="dark"><button type="button" class="btn-close" aria-label="Close"></button></div>
+            <button id="shuffleBtn" type="button" class="btn btn-warning mt-3"><i class="bi bi-shuffle me-1"></i>Acak Nama (F5)</button>
+            <div data-bs-theme="dark" class="mt-3"><button type="button" class="btn-close" aria-label="Close"></button></div>
         </div>
     </div>
 
-    <div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultModalLabel" aria-hidden="true">
+    <div class="modal fade" id="nameModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="nameModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="nameForm" class="modal-content" autocomplete="off">
+                <div class="modal-header"><h5 class="modal-title" id="nameModalLabel">Name Spinwheel</h5></div>
+                <div class="modal-body">
+                    <label for="wheelNameInput" class="form-label">Nama spinwheel (menjadi judul jendela):</label>
+                    <input type="text" id="wheelNameInput" class="form-control" maxlength="80" placeholder="Contoh: Spin Pelanggan" required>
+                </div>
+                <div class="modal-footer"><button id="nameOkBtn" type="submit" class="btn btn-primary" disabled>OK</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resultModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="resultModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-body text-center"><p id="resultText"></p></div>
                 <div class="modal-footer justify-content-center">
-                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama ([)</button>
-                    <button id="continueBtn" type="button" class="btn btn-secondary">Lanjutkan Spin (])</button>
+                    <button id="removeBtn" type="button" class="btn btn-danger">Hapus Nama (F1)</button>
+                    <button id="continueBtn" type="button" class="btn btn-secondary">Lanjutkan Spin (F2)</button>
                 </div>
             </div>
         </div>
@@ -361,22 +375,46 @@
             });
         }
 
+        // Durasi putaran roda (milidetik).
+        const SPIN_DURATION_MS = 5000;
+        // Jarak sudut antar bunyi "tik" (derajat).
+        const TICK_STEP_DEG = 30;
+        // Beberapa pemutar dipakai bergantian supaya tik yang rapat tidak saling memotong.
+        const tickPlayers = Array.from({ length: 6 }, () => {
+            const a = new Audio('tick.wav');
+            a.preload = 'auto';
+            return a;
+        });
+        let tickPlayerIndex = 0;
+        function playTick() {
+            const a = tickPlayers[tickPlayerIndex];
+            tickPlayerIndex = (tickPlayerIndex + 1) % tickPlayers.length;
+            a.currentTime = 0;
+            a.play().catch(() => {});
+        }
+
         function spinWheel() {
             if (isSpinning || names.length === 0) return;
             isSpinning = true;
 
-            const audio = new Audio('contoh.mp3');
-            audio.play().catch(() => {});
-
-            const spinDuration = 3000;
+            const spinDuration = SPIN_DURATION_MS;
             const spinAngle = Math.random() * 360 + 720;
             const startTime = Date.now();
+            let lastTick = 0;
 
             function animate() {
                 const elapsed = Date.now() - startTime;
-                const progress = elapsed / spinDuration;
+                const progress = Math.min(elapsed / spinDuration, 1);
                 const easeOut = 1 - Math.pow(1 - progress, 3);
                 const currentAngle = spinAngle * easeOut;
+
+                // Bunyi "tik" setiap roda melewati TICK_STEP_DEG derajat, jadi
+                // temponya ikut cepat di awal dan melambat sampai roda berhenti.
+                const tickIndex = Math.floor(currentAngle / TICK_STEP_DEG);
+                if (tickIndex > lastTick) {
+                    lastTick = tickIndex;
+                    playTick();
+                }
 
                 ctx.save();
                 ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -389,7 +427,6 @@
                     requestAnimationFrame(animate);
                 } else {
                     isSpinning = false;
-                    audio.pause();
                     const finalAngle = (spinAngle % 360) * (Math.PI / 180);
                     const segmentAngle = (2 * Math.PI) / names.length;
                     const selectedIndex = Math.floor((2 * Math.PI - finalAngle) / segmentAngle) % names.length;
@@ -418,8 +455,21 @@
             else modalElement.style.display = 'flex';
         }
 
+        // Bootstrap mengabaikan hide() selama animasi muncul masih berjalan,
+        // jadi kalau F1/F2 ditekan terlalu cepat, tutup setelah animasi selesai.
+        let resultFullyShown = false;
+        let hideWhenShown = false;
+        modalElement.addEventListener('shown.bs.modal', () => {
+            resultFullyShown = true;
+            if (hideWhenShown) { hideWhenShown = false; bootstrapModal.hide(); }
+        });
+        modalElement.addEventListener('hidden.bs.modal', () => { resultFullyShown = false; });
+
         function hideModal() {
-            if (bootstrapModal) bootstrapModal.hide();
+            if (bootstrapModal) {
+                if (resultFullyShown) bootstrapModal.hide();
+                else if (isResultOpen()) hideWhenShown = true;
+            }
             else modalElement.style.display = 'none';
         }
 
@@ -465,36 +515,118 @@
             }
         });
 
-        document.addEventListener('keydown', (event) => {
-            if (
-                event.target.matches('input, textarea, select') ||
-                event.target.isContentEditable ||
-                event.ctrlKey || event.metaKey || event.altKey
-            ) return;
+        // ===== Form "Name Spinwheel": nama menjadi judul jendela =====
+        const nameModalElement = document.getElementById('nameModal');
+        const nameForm = document.getElementById('nameForm');
+        const wheelNameInput = document.getElementById('wheelNameInput');
+        const nameOkBtn = document.getElementById('nameOkBtn');
+        let nameModal = null;
 
-            if ((event.code === 'Slash' && !event.shiftKey) || event.key === '/') {
+        function isNameFormOpen() { return nameModalElement.classList.contains('show'); }
+        function isResultOpen() { return modalElement.classList.contains('show'); }
+        // 'collapsing' = List Nama sedang beranimasi buka/tutup; dianggap masih terbuka.
+        function isListOpen() { return collapseElement.classList.contains('show') || collapseElement.classList.contains('collapsing'); }
+
+        function toggleList() {
+            if (typeof bootstrap !== 'undefined') bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
+            else collapseElement.classList.toggle('show');
+        }
+
+        wheelNameInput.addEventListener('input', () => {
+            nameOkBtn.disabled = wheelNameInput.value.trim() === '';
+        });
+        nameForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const wheelName = wheelNameInput.value.trim();
+            if (!wheelName) return;
+            document.title = wheelName;
+            if (nameModal) nameModal.hide();
+        });
+        nameModalElement.addEventListener('shown.bs.modal', () => wheelNameInput.focus());
+
+        // Bootstrap dimuat di akhir halaman, jadi form ditampilkan setelah halaman siap.
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof bootstrap === 'undefined') return;
+            nameModal = new bootstrap.Modal(nameModalElement);
+            nameModal.show();
+        });
+
+        // ===== Acak Nama =====
+        // Mengacak urutan nama di List Nama dan di papan roda (Fisher-Yates).
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        function shuffleNames() {
+            if (isSpinning) return;
+            const list = namesTextarea.value.split(/[\n,]+/).map(name => name.trim()).filter(name => name);
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            names = list;
+            namesTextarea.value = names.join('\n');
+            drawWheel();
+        }
+        shuffleBtn.addEventListener('click', shuffleNames);
+
+        // Saat List Nama terbuka, kursor langsung siap mengetik di kolom nama
+        // (diletakkan di akhir teks). Saat ditutup, fokus dilepas.
+        collapseElement.addEventListener('shown.bs.collapse', () => {
+            namesTextarea.focus();
+            const end = namesTextarea.value.length;
+            namesTextarea.setSelectionRange(end, end);
+        });
+        collapseElement.addEventListener('hidden.bs.collapse', () => {
+            if (document.activeElement === namesTextarea) namesTextarea.blur();
+        });
+
+        // ===== Hotkey =====
+        // F1 Hapus Nama, F2 Lanjutkan Spin, F3 Spin, F4 buka/tutup List Nama, F5 Acak Nama.
+        // - Saat form nama terbuka: semua hotkey nonaktif.
+        // - Saat hasil pemenang tampil: hanya F1 dan F2 yang aktif.
+        // - Saat List Nama terbuka: hanya F4 dan F5 yang aktif.
+        // - F4 dan F5 tidak aktif saat roda berputar; F5 juga tidak aktif saat hasil pemenang tampil.
+        // Tombol lama ([ ] \ /) tetap ada dengan aturan yang sama.
+        function runHotkey(action) {
+            if (isNameFormOpen()) return false;
+            if (isResultOpen()) {
+                if (action === 'remove') { removeBtn.click(); return true; }
+                if (action === 'continue') { continueBtn.click(); return true; }
+                return false;
+            }
+            // Selama roda berputar, List Nama dan Acak Nama tidak bisa dipakai.
+            if (isSpinning && (action === 'list' || action === 'shuffle')) return false;
+            if (action === 'shuffle') {
+                shuffleNames();
+                return true;
+            }
+            if (isListOpen()) {
+                if (action === 'list') { toggleList(); return true; }
+                return false;
+            }
+            if (action === 'spin') { spinBtn.click(); return true; }
+            if (action === 'list') { toggleList(); return true; }
+            return false;
+        }
+
+        const functionKeys = { F1: 'remove', F2: 'continue', F3: 'spin', F4: 'list', F5: 'shuffle' };
+        const legacyKeys = { '[': 'remove', ']': 'continue', '\\': 'spin', '/': 'list' };
+
+        document.addEventListener('keydown', (event) => {
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+            const fAction = functionKeys[event.key];
+            if (fAction) {
+                // Tombol F selalu ditahan agar tidak memicu fungsi bawaan browser.
                 event.preventDefault();
-                if (typeof bootstrap !== 'undefined') {
-                    bootstrap.Collapse.getOrCreateInstance(collapseElement).toggle();
-                } else {
-                    collapseElement.classList.toggle('show');
-                }
+                runHotkey(fAction);
                 return;
             }
 
-            if (event.key === '\\') {
-                event.preventDefault();
-                spinBtn.click();
-            } else if (event.key === '[' && modalElement.classList.contains('show')) {
-                event.preventDefault();
-                removeBtn.click();
-            } else if (event.key === ']' && modalElement.classList.contains('show')) {
-                event.preventDefault();
-                continueBtn.click();
-            }
+            if (event.target.matches('input, textarea, select') || event.target.isContentEditable) return;
+            const legacyAction = legacyKeys[event.key];
+            if (legacyAction && runHotkey(legacyAction)) event.preventDefault();
         });
     </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
 </body>
 </html>
